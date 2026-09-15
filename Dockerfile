@@ -12,7 +12,7 @@ ENV LANGUAGE en_GB.UTF-8
 
 # ARGS
 ARG DOWNLOAD_TARGET=https://download.splunk.com/products/splunk/releases/10.4.3/linux/splunk-10.4.3-4174a2deda5d-linux-amd64.tgz
-ARG SPLUNK_CLI_ARGS="--accept-license --no-prompt"
+ARG SPLUNK_CLI_ARGS="--accept-license --no-prompt --run-as-root"
 ARG ADMIN_PASSWORD=changeme2019
 ARG TZ=Etc/UTC
 
@@ -33,19 +33,22 @@ WORKDIR ${SPLUNK_HOME}
 COPY gosplunk.sh ./gosplunk.sh
 RUN chmod +x ./gosplunk.sh
 
-# Download Splunk and fix permissions
+# Install Splunk from the bundled tarball and fix permissions
 # Configure user nobody to match unRAID's settings
 # Splunk expects users to have an entry in /etc/passwd, OpenShift doesn't generate this so we will create one. 
 # See additional code in entrypoint script for writing the file.	
+COPY splunk-10.4.3.tar.gz /tmp/splunk.tar.gz
+
 RUN FILE=`echo $DOWNLOAD_TARGET | sed -r 's/^.+(splunk-[^-]+).+$/\1/g'` && \
-    wget -q -O $SPLUNK_HOME/$FILE.tar.gz $DOWNLOAD_TARGET && \ 
+    tar xzf /tmp/splunk.tar.gz -C /opt && \
+    mv /tmp/splunk.tar.gz $SPLUNK_HOME/$FILE.tar.gz && \
     chgrp -R 0 ${SPLUNK_HOME} && \
     chmod -R g=u ${SPLUNK_HOME} && \
     chmod -R 755 ${SPLUNK_HOME} && \
     chgrp -R 0 /splunkdata && \
     chmod -R g=u /splunkdata && \
     chmod -R 755 /splunkdata && \
-    chmod -R g=u /etc/passwd 
+    chmod -R g=u /etc/passwd
 
 # Install dependancies 
 # wget: for downloading Splunk and dependancies
@@ -54,12 +57,12 @@ RUN FILE=`echo $DOWNLOAD_TARGET | sed -r 's/^.+(splunk-[^-]+).+$/\1/g'` && \
 # ca-certificates: required to securely download modified glibc
 # procps: required as Splunk uses ps with non-busybox arguments
 # tzdata: required to set timezone
-RUN apk add --no-cache --virtual wget tar alpine-sdk ca-certificates procps tzdata
+RUN apk add --no-cache wget tar alpine-sdk ca-certificates procps tzdata
 
 # Install custom glibc builder compatible with Splunk
 RUN wget -q -O /etc/apk/keys/sgerrand.rsa.pub https://alpine-pkgs.sgerrand.com/sgerrand.rsa.pub && \
     wget https://github.com/sgerrand/alpine-pkg-glibc/releases/download/2.29-r0/glibc-2.29-r0.apk && \
-    apk add glibc-2.29-r0.apk && \
+    apk add --force-overwrite glibc-2.29-r0.apk && \
     rm -f glibc-2.29-r0.apk
 
 # Set up ports and volumes

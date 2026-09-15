@@ -6,7 +6,6 @@ if ! whoami &> /dev/null; then
     echo "${USER_NAME:-default}:x:$(id -u):0:${USER_NAME:-default} user:${HOME}:/sbin/nologin" >> /etc/passwd
   fi
 fi
-exec "$@"
 
 # Set timezone
 cp /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ >/etc/timezone
