@@ -42,6 +42,12 @@ COPY splunk-10.4.3.tar.gz /tmp/splunk.tar.gz
 RUN FILE=`echo $DOWNLOAD_TARGET | sed -r 's/^.+(splunk-[^-]+).+$/\1/g'` && \
     tar xzf /tmp/splunk.tar.gz -C /opt && \
     mv /tmp/splunk.tar.gz $SPLUNK_HOME/$FILE.tar.gz && \
+    mkdir -p ${SPLUNK_HOME}/etc/system/local && \
+    grep -q OPTIMISTIC_ABOUT_FILE_LOCKING ${SPLUNK_HOME}/etc/splunk-launch.conf || \
+    printf "\nOPTIMISTIC_ABOUT_FILE_LOCKING = 1\nSPLUNK_DB=/splunkdata" >> ${SPLUNK_HOME}/etc/splunk-launch.conf; \
+    grep -q '\[kvstore\]' ${SPLUNK_HOME}/etc/system/local/server.conf || \
+    printf "\n[kvstore]\ndbPath = ${SPLUNK_HOME}/var/lib/splunk/kvstore" >> ${SPLUNK_HOME}/etc/system/local/server.conf; \
+    printf '[user_info]\nUSERNAME = admin\nPASSWORD = %s' "$ADMIN_PASSWORD" > ${SPLUNK_HOME}/etc/system/local/user-seed.conf && \
     chgrp -R 0 ${SPLUNK_HOME} && \
     chmod -R g=u ${SPLUNK_HOME} && \
     chmod -R 755 ${SPLUNK_HOME} && \
@@ -50,14 +56,15 @@ RUN FILE=`echo $DOWNLOAD_TARGET | sed -r 's/^.+(splunk-[^-]+).+$/\1/g'` && \
     chmod -R 755 /splunkdata && \
     chmod -R g=u /etc/passwd
 
-# Install dependancies 
-# wget: for downloading Splunk and dependancies
-# tar: for installing Splunk 
-# alpine-sdk: provides linkers/builders required to run Splunk 
+# Install dependancies
+# tar: for installing Splunk
+# alpine-sdk: provides linkers/builders (gcc -> libgcc/libgcc_s.so.1, binutils) that mongod and other
+#             bundled Splunk binaries link against at runtime. Dropping it breaks the internal KVStore:
+#             mongod-8.0: error while loading shared libraries: libgcc_s.so.1
 # ca-certificates: required to securely download modified glibc
 # procps: required as Splunk uses ps with non-busybox arguments
 # tzdata: required to set timezone
-RUN apk add --no-cache wget tar alpine-sdk ca-certificates procps tzdata
+RUN apk add --no-cache --virtual .deps tar alpine-sdk ca-certificates procps tzdata
 
 # Install custom glibc builder compatible with Splunk
 RUN wget -q -O /etc/apk/keys/sgerrand.rsa.pub https://alpine-pkgs.sgerrand.com/sgerrand.rsa.pub && \
