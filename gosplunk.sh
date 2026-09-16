@@ -62,8 +62,18 @@ printf '[install]\nstate = disabled' > $SPLUNK_HOME/etc/apps/journald_input/loca
 
 echo "Starting Splunkd..."
 
+if [ "$(id -u)" = "0" ]; then
+  case " $SPLUNK_CLI_ARGS " in
+    *" --run-as-root "*) ;;
+    *) SPLUNK_CLI_ARGS="$SPLUNK_CLI_ARGS --run-as-root" ;;
+  esac
+fi
+
 # Run Splunk
-/opt/splunk/bin/splunk start $SPLUNK_CLI_ARGS
+if ! /opt/splunk/bin/splunk start $SPLUNK_CLI_ARGS; then
+  echo "Splunk failed to start, check args/logs. SPLUNK_CLI_ARGS=$SPLUNK_CLI_ARGS"
+  exit 1
+fi
 
 # Keep container running
 tail -f $SPLUNK_HOME/var/log/splunk/splunkd.log

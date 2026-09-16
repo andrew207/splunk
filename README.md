@@ -30,7 +30,7 @@ Install an older version (7.2.6) and change admin password
 
 `SPLUNK_CLI_ARGS` 
 
-What args do you want Splunk to start with every time it opens? Defaults to `--accept-license --no-prompt`, without both of these Splunk will fail to start automatically as it will be waiting for user input. 
+What args do you want Splunk to start with every time it opens? Defaults to `--accept-license --no-prompt --run-as-root`, without the first two Splunk will fail to start automatically as it will be waiting for user input. `--run-as-root` is required when running as root (which this image does by default). 
 
 `ADMIN_PASSWORD` 
 
