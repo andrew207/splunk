@@ -19,7 +19,7 @@ Compatible with Splunk 7.1.0 and newer. </Overview>
   <Category>Tools:Utilities Network:Management Status:Stable</Category>
   <WebUI>http://[IP]:[PORT:8000]</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/andrew207/splunk/master/splunkunraid.xml</TemplateURL>
-  <Icon>https://secure.gravatar.com/avatar/c4cadc82a16e67018f57f1fc2547caa4.jpg</Icon>
+  <Icon>https://raw.githubusercontent.com/andrew207/splunk/master/images/splunkunraid-icon.png</Icon>
   <ExtraParams/>
   <PostArgs/>
   <CPUset/>
